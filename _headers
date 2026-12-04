@@ -11,3 +11,7 @@
   Cross-Origin-Opener-Policy: same-origin
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
+
+/ki-agenten-ethik.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Content-Type-Options: nosniff
