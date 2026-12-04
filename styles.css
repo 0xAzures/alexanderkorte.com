@@ -519,3 +519,34 @@ h1 {
 .ethics-rules strong {
   display: block;
 }
+
+.ethics-sources {
+  margin: 6px 0 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-size: 14px;
+  color: #46534b;
+}
+
+.ethics-sources summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.ethics-sources summary:hover {
+  text-decoration: underline;
+}
+
+.ethics-sources dl {
+  margin: 8px 0 0;
+}
+
+.ethics-sources dt {
+  margin-top: 6px;
+  font-weight: 650;
+}
+
+.ethics-sources dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
