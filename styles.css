@@ -481,3 +481,33 @@ h1 {
     padding: 20px;
   }
 }
+
+.ethics h1 {
+  max-width: 13ch;
+  margin-bottom: 30px;
+  font-size: clamp(36px, 7vw, 82px);
+  line-height: 1;
+}
+
+.ethics .ethics-lead {
+  font-size: clamp(19px, 2.4vw, 25px);
+  line-height: 1.5;
+}
+
+.ethics .ethics-link {
+  display: inline-block;
+  padding: 14px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.ethics .ethics-link:hover,
+.ethics .ethics-link:focus-visible {
+  background: #476141;
+}
+
+.ethics .ethics-source {
+  margin-top: 40px;
+  font-size: 14px;
+}
