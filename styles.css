@@ -511,3 +511,11 @@ h1 {
   margin-top: 40px;
   font-size: 14px;
 }
+
+.ethics-rules li + li {
+  margin-top: 12px;
+}
+
+.ethics-rules strong {
+  display: block;
+}
