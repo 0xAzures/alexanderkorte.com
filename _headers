@@ -19,3 +19,9 @@
 /ai-agent-ethics.md
   Content-Type: text/markdown; charset=utf-8
   X-Content-Type-Options: nosniff
+
+/kontent-story-studio
+  X-Robots-Tag: noindex, nofollow
+
+/kontent-story-studio.html
+  X-Robots-Tag: noindex, nofollow
