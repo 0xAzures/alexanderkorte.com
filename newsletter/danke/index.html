@@ -35,7 +35,7 @@
       <p class="eyebrow">Newsletter</p>
       <h1>Fast geschafft</h1>
       <p>Bitte bestätige deine Anmeldung über den Link, den wir dir gerade per E-Mail geschickt haben.</p>
-      <p><a href="/">Zurück zur Startseite</a></p>
+      <p><a href="/" id="back-link">Zurück zur Startseite</a></p>
     </section>
   </main>
     <footer>
@@ -49,5 +49,15 @@
       <a href="/datenschutz.html">Datenschutz</a>
     </nav>
   </footer>
+  <script>
+    (() => {
+      let from = new URLSearchParams(location.search).get('from');
+      try { if (!from) from = localStorage.getItem('newsletterReturn'); } catch {}
+      if (!from || !/^\/(?!\/)[A-Za-z0-9._\/-]*$/.test(from) || from.startsWith('/newsletter')) return;
+      const link = document.getElementById('back-link');
+      link.href = from;
+      link.textContent = /^\/(en|10books-en|ai-agent-ethics)/.test(from) ? 'Back to the page you came from' : 'Zurück zur Seite, auf der du warst';
+    })();
+  </script>
 </body>
 </html>

@@ -151,7 +151,8 @@
 
   <script>
     function ml_webform_success_45081149() {
-      window.location.href = '/newsletter/danke/';
+      try { localStorage.setItem('newsletterReturn', location.pathname); } catch {}
+      window.location.href = '/newsletter/danke/?from=' + encodeURIComponent(location.pathname);
     }
   </script>
   <script src="https://groot.mailerlite.com/js/w/webforms.min.js?v83147fa8ce2d95cb73ece7f28b469519"></script>
