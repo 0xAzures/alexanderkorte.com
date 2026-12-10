@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontent Studio · Entwurf</title>
+<meta name="theme-color" content="#0e0e0e">
+<style>
+/* VOICE work tool, calm and direct: one video, one next step
+   IDEA a film cutting room: the four-step strip (Text, Audio, Bilder, Video) is the storyboard rail
+   PICTURE the current step's working surface: editor, waveform with scene cuts, image cards, preview
+   COLOUR white ground, black ink, recording red for the one action that moves forward, one grey
+   TYPE Archivo 800 wide for titles, Archivo for text
+   LAYOUT laptop: list of videos left, working surface right; phone: list, then the video full width */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f5f5f5,#181818);--red:#e4002b;--ok:light-dark(#0f7b3e,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);height:100%}
+.side{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;font-weight:800;font-stretch:112%;font-size:19px;letter-spacing:-.02em}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--red)}
+.new{margin:0 16px 12px;min-height:44px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+.list{list-style:none;margin:0;padding:0 8px 16px}
+.list button{width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:10px 10px;display:grid;gap:2px}
+.list button:hover{background:var(--soft)}
+.list button[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--red)}
+.lt{font-weight:600;line-height:1.3}
+.ls{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.ls b{font-weight:600;color:var(--red)}
+.sample{margin-top:auto;padding:14px 16px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+.sample a{color:var(--mut)}
+.main{overflow:auto;padding:24px max(4vw,16px) 48px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.top h1{font-size:clamp(28px,3.4vw,40px)}
+.meta{color:var(--mut);font-size:14px;margin-top:6px}
+.back{display:none;border:0;background:none;color:var(--mut);padding:0 0 8px;min-height:32px}
+@media(max-width:760px){.app{grid-template-columns:1fr}.side{border-right:0}.app.open .side{display:none}.app:not(.open) .main{display:none}.back{display:block}}
+</style>
+<div class="app" id="app">
+<aside class="side">
+  <div class="brand"><span class="dot"></span>Kontent Studio</div>
+  <button class="new" id="neu">+ Neues Video</button>
+  <ul class="list" id="liste"></ul>
+  <p class="sample">Entwurf mit Beispielinhalten. Klicks erzeugen nichts und kosten nichts.<br><a href="/kontent-story.html">KontentStory</a> · <a href="/impressum-kontent-story.html">Impressum</a> · <a href="/datenschutz-kontent-story.html">Datenschutz</a></p>
+</aside>
+<main class="main" id="main"></main>
+</div>
+
+<style>
+.rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 22px;padding:0;list-style:none}
+.rail button{width:100%;border:0;background:none;text-align:left;padding:10px 0 0;border-top:4px solid var(--line);color:var(--mut);font-size:14px;min-height:44px}
+.rail .n{font-weight:800;font-stretch:112%;font-size:13px;display:block}
+.rail .done{border-color:var(--ink);color:var(--ink)}
+.rail .now{border-color:var(--red);color:var(--ink);font-weight:600}
+.rail button:disabled{cursor:default}
+.panel{border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.bar .grow{flex:1}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.btn:hover{background:var(--soft)}
+.go{background:var(--red);border-color:var(--red);color:#fff}
+.go:hover{background:#c40025}
+.small{min-height:36px;padding:0 12px;font-size:14px;font-weight:600;border-radius:8px}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:12px 14px;font-size:16px}
+textarea{resize:vertical}
+.editor{min-height:340px;font-size:17px;line-height:1.7}
+.count{font-size:14px;color:var(--mut)}
+.note{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+</style>
+
+<style>
+.player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:18px}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:18px}
+.wave{position:relative;height:64px;display:flex;gap:2px;align-items:center;cursor:pointer}
+.wave i{flex:1;background:var(--line);border-radius:2px}
+.wave i.on{background:var(--ink)}
+.wave .cut{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--red);opacity:.6}
+.wave .cut span{position:absolute;top:-14px;left:3px;font-size:11px;color:var(--red);font-weight:600}
+.time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mut);white-space:nowrap}
+.scenes{display:grid;gap:10px}
+.sc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px}
+.sc.live{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.sc .nr{font-weight:800;font-stretch:112%;font-size:20px;width:30px}
+.sc .tm{font-size:13px;color:var(--mut);white-space:nowrap}
+.sc textarea{min-height:64px;padding:8px 10px;font-size:15px;margin-top:4px}
+.sc .acts{display:grid;gap:6px}
+.mini{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg)}
+.fresh{font-size:12px;color:var(--ok);font-weight:600}
+@media(max-width:600px){.sc{grid-template-columns:minmax(0,1fr)}.sc .acts{grid-auto-flow:column;justify-content:start}}
+</style>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.cards.v{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pic{position:relative;aspect-ratio:16/9;background:var(--soft);display:grid;place-items:center;color:var(--mut);font-size:14px}
+.cards.v .pic{aspect-ratio:9/16}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.pic .tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:20px}
+.card .body{padding:12px;display:grid;gap:8px;flex:1}
+.say{font-size:13px;color:var(--mut);line-height:1.4}
+.card textarea{min-height:76px;font-size:14px;padding:8px 10px}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.work{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--soft) 85%,transparent);font-weight:600;color:var(--ink)}
+</style>
+
+<style>
+.preview{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:start}
+.screen{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9}
+.screen.v{aspect-ratio:9/16;max-height:70vh;margin:auto}
+.screen svg{position:absolute;inset:0;width:100%;height:100%}
+.sub{position:absolute;left:6%;right:6%;bottom:7%;color:#fff;text-align:center;font-weight:600;font-size:clamp(13px,1.6vw,17px);text-shadow:0 1px 6px #000}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer}
+.opt input{width:18px;height:18px;accent-color:var(--red)}
+.done-box{border:2px solid var(--ok);border-radius:12px;padding:16px}
+@media(max-width:760px){.preview{grid-template-columns:1fr}}
+</style>
+
+<style>
+.busy{display:grid;gap:12px;justify-items:start;padding:30px 0}
+.busy h2{font-size:24px}
+.track{width:min(420px,100%);height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.formats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 16px}
+.fmt{border:2px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);text-align:left;display:grid;gap:10px;grid-template-columns:auto 1fr;align-items:center}
+.fmt[aria-pressed=true]{border-color:var(--red)}
+.fmt .shape{background:var(--ink);border-radius:4px}
+.fmt b{display:block}
+.fmt span{font-size:13px;color:var(--mut)}
+label.l{display:block;font-weight:600;margin:14px 0 6px}
+.toggle{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--red)}
+.empty{color:var(--mut);padding:40px 0}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 28px;align-items:center;margin-bottom:20px}
+.big{font-weight:800;font-stretch:112%;font-size:clamp(56px,8vw,88px);line-height:.9;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--mut);font-weight:600;margin-left:4px}
+.verdict{display:inline-block;font-weight:700;padding:4px 12px;border-radius:20px;border:2px solid currentColor;margin-bottom:8px}
+.v-go{color:var(--ok)}.v-mid{color:light-dark(#9a5b00,#f0b45a)}.v-no{color:var(--red)}
+.areas{display:grid;gap:10px;margin:4px 0 22px}
+.area{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr) 40px;gap:12px;align-items:center;font-size:15px}
+.area .w{color:var(--mut);font-size:13px}
+.meter{height:10px;background:var(--line);border-radius:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ink);border-radius:10px}
+.meter i.low{background:var(--red)}
+.area b{text-align:right;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h3{font-size:15px;margin:0 0 10px}
+.box ol,.box ul{margin:0;padding-left:20px;font-size:14px;display:grid;gap:6px}
+.comp{list-style:none;padding:0!important}
+.comp li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:6px}
+.comp li:first-child{border-top:0;padding-top:0}
+.comp .v{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;white-space:nowrap}
+.comp .d{color:var(--mut);font-size:13px}
+.tip{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:16px}
+.tip p{margin:10px 0}
+details.all{margin-top:16px;font-size:14px}
+details.all summary{cursor:pointer;font-weight:600;min-height:32px}
+details.all li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:5px 0}
+.list .gone{opacity:.55}
+.list .sec{font-size:13px;color:var(--mut);padding:16px 10px 4px;font-weight:600}
+@media(max-width:700px){.cols{grid-template-columns:1fr}.area{grid-template-columns:minmax(0,1fr) 40px}.area .meter{grid-column:1/-1;grid-row:2}.rail .n{font-size:12px}.rail button{font-size:12px}}
+</style>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STEPS = ['Text', 'Audio', 'Bilder', 'Video'];
+const KEYS = ['text', 'audio', 'bilder', 'video'];
+
+const split = t => {
+  const out = [];
+  t.trim().split(/\n\s*\n/).forEach(p => {
+    let cur = '';
+    p.replace(/\n/g, ' ').split(/(?<=[.!?…])\s+/).filter(Boolean).forEach(s => {
+      if (cur && (cur.length >= 120 || cur.length + s.length > 280)) { out.push(cur); cur = s; } else cur = (cur + ' ' + s).trim();
+    });
+    if (cur) out.push(cur);
+  });
+  return out;
+};
+const sek = t => Math.max(3, Math.round(t.length / 15));
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const bildIdee = t => {
+  const low = t.toLowerCase();
+  if (low.includes('winter') || low.includes('schnee')) return 'Verschneites Dorf in der Abenddämmerung, ein einzelnes Licht im Haus am Hang, kalte blaue Töne.';
+  if (low.includes('fremd') || low.includes('tür')) return 'Eine dunkle Gestalt im Mantel vor einer schweren Holztür, Laterne in der Hand, Nebel.';
+  if (low.includes('decke') || low.includes('raum')) return 'Hoher Altbau-Salon mit Stuckdecke, Morgenlicht fällt durch große Fenster auf Dielenboden.';
+  return 'Altes Haus auf einem Hügel über einem kleinen Dorf, warmes Abendlicht, Doku-Stil.';
+};
+
+const T1 = `Im Jahr 1887 stand ein Haus am Hang über dem Dorf. Niemand wusste, wem es gehörte. Die Leute erzählten sich Geschichten, und jede war ein bisschen anders.
+
+Manche sagten, ein reicher Händler habe es gebaut und sei nie zurückgekehrt. Andere sprachen von einem Fluch, der auf dem Grundstück liege.
+
+Dann kam der Winter, der härteste seit Jahrzehnten. Und mit ihm kam ein Fremder. Er klopfte an jede Tür im Dorf, bis er am Haus am Hang stehen blieb.`;
+const T2 = `Wer heute eine Berliner Altbauwohnung betritt, schaut fast immer zuerst nach oben. Drei Meter fünfzig, manchmal vier Meter Deckenhöhe sind keine Seltenheit.
+
+Der Grund war kein Luxus, sondern Technik. Ohne Strom und Zentralheizung brauchte jeder Raum Luft und Licht, und hohe Fenster brachten beides.`;
+
+const FR = [['S1', 'Protagonist & Konflikt'], ['S2', 'Fallhöhe & Spannung'], ['S3', 'Visuelle Umsetzbarkeit'], ['M1', 'Wenig Konkurrenz'], ['M2', 'Inhaltliche Lücke'], ['P1', 'Hook & Klickrate'], ['P2', 'Zuschauerbindung'], ['P3', 'Zielgruppe & Werbewert'], ['P4', 'Evergreen'], ['F1', 'Passung Kanal'], ['F2', 'Aufwand vs. Ertrag']];
+const BER = [['Story & Unterhaltung', .3, ['S1', 'S2', 'S3']], ['Marktlücke', .25, ['M1', 'M2']], ['Performance', .3, ['P1', 'P2', 'P3', 'P4']], ['Passung & Aufwand', .15, ['F1', 'F2']]];
+const bereiche = p => BER.map(([n, w, k]) => [n, w, Math.round(k.reduce((a, x) => a + p[x], 0) / k.length * 20)]);
+const punkte = p => Math.round(bereiche(p).reduce((a, [, w, s]) => a + w * s, 0));
+const urteil = t => {
+  const b = bereiche(t.p), g = punkte(t.p);
+  const ko = b[0][2] < 60 ? 'Story zu schwach' : t.p.P4 < 2 ? 'Kein Evergreen-Thema' : b[1][2] < 40 ? 'Markt gesättigt' : '';
+  if (ko || g < 60) return ['no', 'Ablehnen', ko || 'Unter 60 Punkten'];
+  return g >= 70 ? ['go', 'Freigeben', 'Ab 70 Punkten und ohne Ausschlussgrund'] : ['mid', 'Grenzfall', '60 bis 69 Punkte: Blickwinkel schärfen'];
+};
+const th = (s, extra = {}) => ({ p: Object.fromEntries(FR.map(([k], i) => [k, s[i]])), gegen: [], konk: [], tipp: '', ...extra });
+const FUGGER = th([4, 4, 3, 2, 3, 4, 4, 4, 5, 4, 3], { gegen: ['Zu den Fuggern gibt es 2026 schon rund zehn Videos mit fast gleichem Titel.', 'Historisches Thema, für jüngere Zuschauer weniger greifbar.', 'Kein Originalbildmaterial, alles muss nachgestellt werden.'],
+  konk: [[112969, 2026, 96, 'Reicher als jeder König – das Geheimnis des Jakob Fugger'], [9778, 2026, 43, 'So lebte man wirklich 1521 in Augsburg'], [9351, 2025, 70, 'Wie die Fugger aus Augsburg die Welt kauften'], [1674, 2026, 58, 'Die Fugger – Wie eine Weberfamilie reicher wurde als der Kaiser']],
+  tipp: 'Die Fuggerei als Immobilienmodell: seit 500 Jahren 0,88 € Jahresmiete – und wie sich das bis heute trägt.' });
+const WIEN = th([3, 3, 3, 2, 4, 4, 3, 4, 4, 3, 3], { gegen: ['Im Mittelpunkt steht ein System, keine Person – weniger emotional.', 'Viele kurze Nachrichtenbeiträge zum Thema.', 'Historisch-politisch, schwer zu bebildern.'],
+  konk: [[259380, 2025, 1, 'In Wien mangelt es an bezahlbaren Wohnungen'], [103512, 2026, 7, 'Warum Wohnen in Wien noch bezahlbar ist'], [20811, 2026, 11, 'Wohnen in Wien: Traum oder Albtraum?'], [6042, 2025, 7, 'Sozialer Wohnbau in Wien: Warum das Wiener Modell als Vorbild gilt']],
+  tipp: 'Eine Person ins Zentrum stellen: Finanzstadtrat Hugo Breitner, der 1923 die Wohnbausteuer einführte – und Wien mit Berlin vergleichen.' });
+const WIRE = th([4, 4, 3, 1, 2, 4, 4, 4, 4, 3, 2], { gegen: ['Die ZDFinfo-Doku zum Thema hat 4,1 Mio. Aufrufe.', 'Der Blickwinkel „Chronologie“ bringt nichts Neues.', 'Rechtlich heikel: lebende Personen, laufende Verfahren.'],
+  konk: [[4104417, 2021, 59, 'Der Wirecard-Betrug: Deutschlands größter Finanzskandal'], [1125873, 2024, 43, 'Hoch gepokert, tief gefallen: Crypto-Pleite, „WeCrashed“ und Wirecard'], [16936, 2020, 3, 'Insolvenz bei Wirecard: Aufstieg und Fall einer Börsenhoffnung']],
+  tipp: 'Nur mit wirklich neuem Blickwinkel weiterverfolgen, etwa der Rolle der Aufsicht – sonst verwerfen.' });
+const NEU = () => th([4, 3, 4, 3, 3, 4, 3, 4, 4, 4, 4], { gegen: ['Der Blickwinkel ist noch recht allgemein.', 'Die Geschichte braucht einen klaren Wendepunkt in der Mitte.'], konk: null, tipp: 'Eine Person oder ein Gebäude ins Zentrum stellen und mit einer überraschenden Zahl eröffnen.' });
+const pruefen = v => arbeiten(v, 'Thema wird geprüft: YouTube-Suche und Bewertung …', 4, () => {
+  const p = { ...v.thema.p }; p.M2 = Math.min(5, p.M2 + 1); p.S1 = Math.min(5, p.S1 + 1);
+  v.thema = { ...v.thema, p, tipp: '' };
+});
+
+const mk = (id, titel, format, step, status, text, extra = {}) => {
+  const v = { id, titel, format, step, status, text, szenen: [], sicht: 'privat', ...extra };
+  if (step >= 1) v.szenen = split(text).map((t, i) => ({ t, dauer: sek(t), bild: step >= 2 ? bildIdee(t) : '', hatBild: step >= 3, seed: i * 7 + id * 13, neu: false }));
+  return v;
+};
+const S = {
+  videos: [
+    mk(5, 'Die Fugger: reicher als der Kaiser', '16:9', 0, 'wartet', '', { phase: 'thema', thema: FUGGER, blick: 'Business- und Geld-Geschichte: Wie Jakob Fugger mit Bergbau, Krediten und Politik das erste Weltunternehmen baute.' }),
+    mk(6, 'Wien: Hauptstadt der Sozialwohnungen', '16:9', 0, 'wartet', '', { phase: 'thema', thema: WIEN, blick: 'Immobilien-Blickwinkel: Wie das Rote Wien ab 1919 Wohnungen baute und was deutsche Städte daraus lernen können.' }),
+    mk(1, 'Das Haus am Hang', '16:9', 1, 'wartet', T1, { thema: th([4, 5, 4, 4, 3, 4, 4, 3, 5, 4, 4]) }),
+    mk(2, 'Warum Altbauten so hohe Decken haben', '9:16', 0, 'wartet', T2, { thema: th([3, 3, 4, 3, 4, 5, 3, 4, 5, 5, 5]) }),
+    mk(3, 'Die Geschichte der Hufeisensiedlung', '16:9', 4, 'fertig', T2, { yt: 'https://www.youtube.com/', thema: th([3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 4]), ergebnis: ['1.840', '5,2 %', '41 %'] }),
+    mk(7, 'Wirecard: Aufstieg und Fall', '16:9', 0, 'abgelehnt', '', { phase: 'thema', thema: WIRE, gone: true, blick: 'Chronologie des Skandals.' })
+  ],
+  cur: 5, view: null, playing: false, pos: 0, timer: null, nextId: 8
+};
+const V = () => S.videos.find(v => v.id === S.cur);
+const statusText = v => v.status === 'arbeitet' ? 'wird erzeugt …' : v.gone ? `Abgelehnt · ${punkte(v.thema.p)} P.` : v.phase === 'thema' ? `<b>●</b> Thema prüfen · ${punkte(v.thema.p)} P.` : v.status === 'fertig' ? 'Auf YouTube' : `<b>●</b> ${STEPS[v.step]} prüfen`;
+
+function renderList() {
+  const item = v => `<li class="${v.gone ? 'gone' : ''}"><button data-id="${v.id}" aria-current="${v.id === S.cur && !S.view}">
+    <span class="lt">${esc(v.titel)}</span><span class="ls">${statusText(v)} · ${v.format === '9:16' ? 'Short' : 'YouTube'}</span></button></li>`;
+  const weg = S.videos.filter(v => v.gone);
+  $('#liste').innerHTML = S.videos.filter(v => !v.gone).map(item).join('') + (weg.length ? '<li class="sec">Abgelehnte Themen</li>' + weg.map(item).join('') : '');
+}
+
+function rail(v) {
+  const t = v.phase === 'thema';
+  return `<ol class="rail"><li><button data-thema class="${t ? 'now' : v.thema ? 'done' : ''}" ${v.thema ? '' : 'disabled'}><span class="n">1</span>Thema</button></li>${STEPS.map((s, i) => {
+    const cls = t ? '' : v.status === 'fertig' || i < v.step ? 'done' : i === v.step ? 'now' : '';
+    return `<li><button data-rail="${i}" class="${cls}" ${t || i > v.step ? 'disabled' : ''}><span class="n">${i + 2}</span>${s}</button></li>`;
+  }).join('')}</ol>`;
+}
+
+function render() {
+  renderList();
+  $('#app').classList.toggle('open', !!(S.view || S.cur));
+  if (S.view === 'neu') return renderNeu();
+  const v = V();
+  if (!v) { $('#main').innerHTML = '<p class="empty">Wähle links ein Video oder lege ein neues an.</p>'; return; }
+  const total = v.szenen.reduce((a, s) => a + s.dauer, 0);
+  const head = `<button class="back" data-back>‹ Alle Videos</button><div class="top"><div><h1>${esc(v.titel)}</h1>
+    <div class="meta">${v.format === '9:16' ? 'Short, Hochformat 9:16' : 'YouTube, Querformat 16:9'}${total ? ` · ${mmss(total)} Min. · ${v.szenen.length} Szenen` : ''}</div></div></div>${rail(v)}`;
+  if (v.status === 'arbeitet') { $('#main').innerHTML = head + `<div class="busy" id="busy"><h2>${esc(v.busy)}</h2><div class="track"><i id="prog"></i></div><p class="hint" id="busyTxt">Du kannst solange ein anderes Video bearbeiten.</p></div>`; return; }
+  if (v.phase === 'thema' || v.show === 'thema') { $('#main').innerHTML = head + stepThema(v, v.phase !== 'thema'); return; }
+  const show = v.show ?? Math.min(v.step, 3);
+  const body = v.status === 'fertig' && show === 3 ? stepFertig(v) : [stepText, stepAudio, stepBilder, stepVideo][show](v, show < v.step || v.status === 'fertig');
+  $('#main').innerHTML = head + body;
+  if (show === 1) drawWave(v);
+}
+
+function locked(v, i) {
+  return `<div class="note">Dieser Schritt ist schon freigegeben. Änderst du hier etwas, werden die Schritte danach neu gemacht.
+    <div class="bar" style="margin-top:10px"><button class="btn small" data-reopen="${i}">Hier noch mal ändern</button><button class="btn small" data-rail="${v.step}">Zum aktuellen Schritt</button></div></div>`;
+}
+
+function stepThema(v, past) {
+  const t = v.thema, g = punkte(t.p), [cls, lab, why] = urteil(t);
+  const zahl = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mio.' : n >= 1e3 ? Math.round(n / 1e3) + ' Tsd.' : String(n);
+  const areas = bereiche(t.p).map(([n, w, s]) => `<div class="area"><span>${n} <span class="w">${Math.round(w * 100)} %</span></span><div class="meter"><i class="${s < 60 ? 'low' : ''}" style="width:${s}%"></i></div><b>${s}</b></div>`).join('');
+  const konk = t.konk === null ? '<p class="hint" style="margin:0">Im Entwurf ohne echte Suche. Im Betrieb stehen hier die meistgesehenen YouTube-Videos zum Thema.</p>'
+    : t.konk.length ? `<ul class="comp">${t.konk.map(([a, j, m, ti]) => `<li><span class="v">${zahl(a)}</span><span>${esc(ti)}<br><span class="d">${j} · ${m} Min.</span></span></li>`).join('')}</ul>` : '<p class="hint" style="margin:0">Keine Treffer.</p>';
+  const gegen = t.gegen.length ? `<ol>${t.gegen.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '<p class="hint" style="margin:0">Keine gewichtigen Einwände.</p>';
+  const bar = past ? '' : v.gone ? '<div class="bar"><span class="grow"></span><button class="btn" data-act="zurueck">Wieder aufnehmen</button></div>'
+    : `<div class="bar"><span class="grow"></span><button class="btn" data-act="verwerfen">Verwerfen</button><button class="btn go" data-act="themaOk">${cls === 'go' ? 'Freigeben → Text schreiben' : 'Trotzdem freigeben'}</button></div>`;
+  return `${past ? `<div class="note">Dieses Thema ist freigegeben.<div class="bar" style="margin-top:10px"><button class="btn small" data-rail="${Math.min(v.step, 3)}">Zum aktuellen Schritt</button></div></div>` : ''}<section class="panel">
+    <div class="score"><div class="big">${g}<small>/100</small></div><div><span class="verdict v-${cls}">${lab}</span><p class="hint" style="margin:0">${esc(why)}. Gewichtet aus 11 Leitfragen, Konkurrenz live von YouTube.</p></div></div>
+    <div class="areas">${areas}</div>
+    <div class="cols"><div class="box"><h3>Stärkste Einwände</h3>${gegen}</div><div class="box"><h3>Konkurrenz auf YouTube</h3>${konk}</div></div>
+    ${past || v.gone ? '' : `<div class="tip"><label class="l" for="blick" style="margin-top:0">Blickwinkel</label><textarea id="blick" rows="2">${esc(v.blick || '')}</textarea>
+    ${t.tipp ? `<p><b>Vorschlag:</b> ${esc(t.tipp)}</p>` : ''}<div class="bar" style="margin-top:8px">${t.tipp ? '<button class="btn small" data-act="tippNehmen">Vorschlag übernehmen</button>' : ''}<button class="btn small" data-act="neuPruefen">Neu prüfen</button></div></div>`}
+    <details class="all"><summary>Alle 11 Einzelwerte</summary><ul style="list-style:none;padding:0;margin:8px 0 0">${FR.map(([k, n]) => `<li><span>${n}</span><b>${t.p[k]} / 5</b></li>`).join('')}</ul></details>
+    ${bar}</section>`;
+}
+
+function stepText(v, past) {
+  const w = v.text.trim().split(/\s+/).filter(Boolean).length;
+  return `${past ? locked(v, 0) : ''}<section class="panel"><p class="hint">Lies den Text und ändere direkt, was du willst. Eine Leerzeile beginnt eine neue Szene.</p>
+    <textarea class="editor" id="txt" ${past ? 'readonly' : ''}>${esc(v.text)}</textarea>
+    <div class="bar"><span class="count grow" id="cnt">${w} Wörter · ca. ${mmss(Math.round(w / 2.4))} Min. gesprochen</span>
+    ${past ? '' : `<input type="text" id="wunsch" placeholder="Was soll anders werden? (optional)" style="flex:1 1 220px;width:auto">
+    <button class="btn" data-act="neuText">Neu schreiben</button><button class="btn go" data-act="textOk">Passt → Audio erzeugen</button>`}</div></section>`;
+}
+
+function stepAudio(v, past) {
+  let t = 0;
+  const rows = v.szenen.map((s, i) => { const a = t; t += s.dauer; return `<div class="sc" data-sc="${i}"><span class="nr">${i + 1}</span>
+    <div><span class="tm">${mmss(a)}–${mmss(t)}</span>${s.neu ? ' <span class="fresh">neu gesprochen</span>' : ''}<textarea data-say="${i}" ${past ? 'readonly' : ''}>${esc(s.t)}</textarea></div>
+    <div class="acts"><button class="mini" data-from="${a}" aria-label="Szene ${i + 1} abspielen">▶</button>${past ? '' : `<button class="btn small" data-redo="${i}">↻ neu sprechen</button>`}</div></div>`; }).join('');
+  return `${past ? locked(v, 1) : ''}<section class="panel"><div class="player"><button class="play" id="play" aria-label="Abspielen">${S.playing ? '❚❚' : '▶'}</button>
+    <div class="wave" id="wave"></div><span class="time" id="tm">${mmss(S.pos)} / ${mmss(t)}</span></div>
+    <p class="hint">Hör dir das ganze Audio an. Klingt eine Szene nicht gut: Text darunter ändern und „↻ neu sprechen“. Nur diese Szene wird neu gemacht.</p>
+    <div class="scenes">${rows}</div>
+    ${past ? '' : `<div class="bar"><span class="grow"></span><button class="btn go" data-act="audioOk">Passt → Bilder planen</button></div>`}</section>`;
+}
+
+function drawWave(v) {
+  const w = $('#wave'); if (!w) return;
+  const total = v.szenen.reduce((a, s) => a + s.dauer, 0);
+  const n = Math.max(40, Math.floor(w.clientWidth / 5));
+  let seed = v.id * 99;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let html = '';
+  for (let i = 0; i < n; i++) html += `<i style="height:${18 + rnd() * 78}%" class="${i / n < S.pos / total ? 'on' : ''}"></i>`;
+  let t = 0;
+  v.szenen.forEach((s, i) => { if (i) html += `<span class="cut" style="left:${t / total * 100}%"><span>${i + 1}</span></span>`; t += s.dauer; });
+  w.innerHTML = html;
+  w.onclick = e => { const r = w.getBoundingClientRect(); S.pos = (e.clientX - r.left) / r.width * total; tick(v, 0); };
+}
+const wr = new ResizeObserver(() => { const v = V(); if (v && (v.show ?? v.step) === 1) drawWave(v); });
+wr.observe(document.body);
+
+function tick(v, dt) {
+  const total = v.szenen.reduce((a, s) => a + s.dauer, 0);
+  S.pos = Math.min(total, S.pos + dt);
+  if (S.pos >= total) stop();
+  const bars = document.querySelectorAll('#wave i');
+  bars.forEach((b, i) => b.classList.toggle('on', i / bars.length < S.pos / total));
+  const tm = $('#tm'); if (tm) tm.textContent = `${mmss(S.pos)} / ${mmss(total)}`;
+  let a = 0, live = -1;
+  v.szenen.forEach((s, i) => { if (S.pos >= a && S.pos < a + s.dauer) live = i; a += s.dauer; });
+  document.querySelectorAll('.sc').forEach(el => el.classList.toggle('live', +el.dataset.sc === live && (S.playing || S.pos > 0)));
+}
+function stop() { S.playing = false; clearInterval(S.timer); const p = $('#play'); if (p) p.textContent = '▶'; }
+function play() { const v = V(); S.playing = true; $('#play').textContent = '❚❚'; clearInterval(S.timer); S.timer = setInterval(() => tick(v, 0.25), 250); }
+
+function art(s, vert) {
+  let seed = s.seed + 1;
+  const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const W = vert ? 90 : 160, H = vert ? 160 : 90;
+  const winter = /winter|schnee|verschneit/i.test(s.bild), night = winter || /dunkel|nebel/i.test(s.bild), room = /salon|stuck|raum/i.test(s.bild);
+  const sky = night ? ['#1d2b4a', '#6f86b3'] : room ? ['#e9dcc4', '#b98f5a'] : ['#f2a65a', '#f7d9a0'];
+  const ground = winter ? '#e8eef7' : night ? '#24304a' : '#5b6b3a';
+  const g = `g${s.seed}`;
+  if (room) return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#${g})"/><rect x="${W * .15}" y="${H * .12}" width="${W * .22}" height="${H * .6}" fill="#fff8e6" opacity=".9"/><rect x="${W * .55}" y="${H * .12}" width="${W * .22}" height="${H * .6}" fill="#fff8e6" opacity=".9"/>
+    <path d="M0 ${H * .78}H${W}V${H}H0z" fill="#7a4e2a"/><path d="M${W * .15} ${H * .72}L${W * .05} ${H}H${W * .45}L${W * .37} ${H * .72}z" fill="#fff3d0" opacity=".35"/><rect width="${W}" height="${H * .05}" fill="#fff" opacity=".6"/></svg>`;
+  const hx = W * (.3 + r() * .4), hy = H * .52, hw = W * .18;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#${g})"/><circle cx="${W * .8}" cy="${H * .22}" r="${H * .08}" fill="${night ? '#f4f1e0' : '#fff2cf'}"/>
+    <path d="M0 ${H * .66}Q${W * .3} ${H * .44} ${W * .6} ${H * .6}T${W} ${H * .55}V${H}H0z" fill="${ground}" opacity=".75"/>
+    <rect x="${hx}" y="${hy}" width="${hw}" height="${hw * .7}" fill="${night ? '#3a3f55' : '#8a5a3b'}"/><path d="M${hx - hw * .1} ${hy}L${hx + hw / 2} ${hy - hw * .5}L${hx + hw * 1.1} ${hy}z" fill="${winter ? '#f4f7fb' : '#4a2b1d'}"/>
+    <rect x="${hx + hw * .6}" y="${hy + hw * .2}" width="${hw * .18}" height="${hw * .18}" fill="${night ? '#ffd27a' : '#f3e2b0'}"/>
+    <path d="M0 ${H * .8}Q${W * .5} ${H * .68} ${W} ${H * .82}V${H}H0z" fill="${ground}"/>
+    ${winter ? Array.from({ length: 40 }, () => `<circle cx="${r() * W}" cy="${r() * H}" r=".7" fill="#fff" opacity=".8"/>`).join('') : ''}</svg>`;
+}
+
+function stepBilder(v, past) {
+  const vert = v.format === '9:16';
+  let t = 0;
+  const anyPic = v.szenen.some(s => s.hatBild);
+  const cards = v.szenen.map((s, i) => { const a = t; t += s.dauer; return `<article class="card"><div class="pic">${s.hatBild ? art(s, vert) : 'Noch kein Bild'}<span class="tag">${i + 1} · ${mmss(a)}</span>${s.busy ? '<div class="work">Bild wird erzeugt …</div>' : ''}</div>
+    <div class="body"><div class="say">„${esc(s.t.length > 110 ? s.t.slice(0, 110) + ' …' : s.t)}“</div>
+    <textarea data-bild="${i}" aria-label="Bildbeschreibung Szene ${i + 1}" ${past ? 'readonly' : ''}>${esc(s.bild)}</textarea>
+    ${past ? '' : `<div class="row"><span class="count">Was soll man sehen?</span><button class="btn small" data-pic="${i}">${s.hatBild ? '↻ neu' : 'Bild erzeugen'}</button></div>`}</div></article>`; }).join('');
+  return `${past ? locked(v, 2) : ''}<section class="panel"><p class="hint">Zu jeder Szene steht, was auf dem Bild zu sehen sein soll. Ändere die Beschreibung, wo du willst, dann erzeuge die Bilder. Gefällt eins nicht: Beschreibung ändern, „↻ neu“.</p>
+    <div class="cards ${vert ? 'v' : ''}">${cards}</div>
+    ${past ? '' : `<div class="bar"><span class="grow"></span>${anyPic ? '' : '<button class="btn" data-act="alleBilder">Alle Bilder erzeugen</button>'}
+    <button class="btn go" data-act="bilderOk" ${v.szenen.every(s => s.hatBild) ? '' : 'disabled style="opacity:.45;cursor:not-allowed"'}>Passt → Video schneiden</button></div>`}</section>`;
+}
+
+function stepVideo(v) {
+  const vert = v.format === '9:16';
+  const s = v.szenen[v.prev || 0];
+  return `<section class="panel preview"><div><div class="screen ${vert ? 'v' : ''}">${art(s, vert)}<div class="sub">${esc(s.t.split(/(?<=[.!?])\s/)[0])}</div></div>
+    <div class="bar"><button class="btn small" data-act="prevNext">Nächste Szene ›</button><span class="count">Vorschau · Szene ${(v.prev || 0) + 1} von ${v.szenen.length}</span></div></div>
+    <div><h2 style="font-size:22px;margin-bottom:12px">Veröffentlichen</h2><div class="opts">
+    ${[['privat', 'Privat', 'nur du siehst es'], ['nicht gelistet', 'Nicht gelistet', 'nur mit Link'], ['öffentlich', 'Öffentlich', 'für alle sichtbar']].map(([k, l, d]) =>
+      `<label class="opt"><input type="radio" name="sicht" value="${k}" ${v.sicht === k ? 'checked' : ''}><span><b>${l}</b><br><span class="count">${d}</span></span></label>`).join('')}</div>
+    <p class="hint" style="margin-top:12px">Titel, Beschreibung und Schlagwörter für YouTube werden automatisch passend geschrieben.</p>
+    <div class="bar"><button class="btn go" data-act="upload" style="width:100%">Auf YouTube hochladen</button></div></div></section>`;
+}
+
+function stepFertig(v) {
+  const vert = v.format === '9:16';
+  return `<section class="panel preview"><div class="screen ${vert ? 'v' : ''}">${art(v.szenen[0] || { seed: 1, bild: '' }, vert)}</div>
+    <div class="done-box"><h2 style="font-size:22px">Ist auf YouTube</h2><p class="hint" style="margin:8px 0 12px">Sichtbarkeit: ${esc(v.sicht)}.</p>
+    ${v.thema ? `<div class="box" style="margin-bottom:12px"><h3>Prognose und Ergebnis</h3><ul style="list-style:none;padding:0"><li>Themen-Check: <b>${punkte(v.thema.p)} Punkte</b></li>${v.ergebnis ? `<li>Aufrufe nach 30 Tagen: <b>${v.ergebnis[0]}</b></li><li>Klickrate: <b>${v.ergebnis[1]}</b></li><li>Ø angesehen: <b>${v.ergebnis[2]}</b></li>` : '<li class="count">Echte Zahlen kommen 30 Tage nach Veröffentlichung.</li>'}</ul></div>` : ''}
+    <a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(v.yt)}">Auf YouTube ansehen</a></div></section>`;
+}
+
+function renderNeu() {
+  const n = S.neu || (S.neu = { thema: '', format: '16:9', eigen: false, text: '' });
+  $('#main').innerHTML = `<button class="back" data-back>‹ Alle Videos</button><div class="top"><h1>Neues Video</h1></div>
+  <section class="panel" style="max-width:760px"><label class="l" for="thema" style="margin-top:0">Worum geht's?</label>
+  <textarea id="thema" rows="3" placeholder="z. B. Warum Berliner Altbauten so hohe Decken haben, locker erzählt, ca. 2 Minuten">${esc(n.thema)}</textarea>
+  ${n.eigen ? '' : `<label class="l" for="blickN">Blickwinkel <span class="count">– was erzählen wir anders als die anderen?</span></label><input type="text" id="blickN" value="${esc(n.blick || '')}" placeholder="z. B. die Immobilien- oder Geld-Seite der Geschichte">`}
+  <label class="l">Format</label><div class="formats">
+  <button class="fmt" data-fmt="16:9" aria-pressed="${n.format === '16:9'}"><span class="shape" style="width:44px;height:25px"></span><span><b>YouTube</b><span>Querformat 16:9, länger</span></span></button>
+  <button class="fmt" data-fmt="9:16" aria-pressed="${n.format === '9:16'}"><span class="shape" style="width:20px;height:36px;margin:0 12px"></span><span><b>Short</b><span>Hochformat 9:16, bis 60 Sek.</span></span></button></div>
+  <label class="toggle"><input type="checkbox" id="eigen" ${n.eigen ? 'checked' : ''}> Ich habe den Text schon selbst geschrieben</label>
+  ${n.eigen ? `<label class="l" for="eigTxt">Dein Text</label><textarea id="eigTxt" rows="8" placeholder="Text hier einfügen">${esc(n.text)}</textarea>` : ''}
+  <div class="bar"><span class="grow"></span><button class="btn" data-back>Abbrechen</button><button class="btn go" data-act="anlegen">${n.eigen ? 'Weiter zum Audio' : 'Thema prüfen'}</button></div></section>`;
+}
+
+function arbeiten(v, label, sekunden, fertig) {
+  v.status = 'arbeitet'; v.busy = label; v.show = undefined; stop(); S.pos = 0; render();
+  let p = 0;
+  const iv = setInterval(() => {
+    p += 100 / (sekunden * 4);
+    const bar = document.getElementById('prog');
+    if (bar && S.cur === v.id) bar.style.width = Math.min(100, p) + '%';
+    if (p >= 100) { clearInterval(iv); v.status = 'wartet'; fertig(); render(); }
+  }, 250);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const v = V();
+  if (b.dataset.id) { S.cur = +b.dataset.id; S.view = null; stop(); S.pos = 0; render(); return; }
+  if (b.id === 'neu') { S.view = 'neu'; S.neu = null; render(); return; }
+  if ('back' in b.dataset) { S.view = null; S.cur = null; render(); return; }
+  if (b.dataset.fmt) { S.neu.format = b.dataset.fmt; renderNeu(); return; }
+  if ('thema' in b.dataset) { v.show = 'thema'; stop(); render(); return; }
+  if (b.dataset.rail) { v.show = +b.dataset.rail; stop(); render(); return; }
+  if (b.dataset.reopen) { v.step = +b.dataset.reopen; v.status = 'wartet'; v.show = undefined; if (v.step < 2) v.szenen.forEach(s => { s.hatBild = false; }); render(); return; }
+  if (b.id === 'play') { S.playing ? stop() : play(); return; }
+  if (b.dataset.from) { S.pos = +b.dataset.from; play(); return; }
+  if (b.dataset.redo) { const i = +b.dataset.redo; b.textContent = 'wird gesprochen …'; b.disabled = true;
+    setTimeout(() => { v.szenen[i].neu = true; v.szenen[i].dauer = sek(v.szenen[i].t); render(); }, 1600); return; }
+  if (b.dataset.pic) { const s = v.szenen[+b.dataset.pic]; s.busy = true; render();
+    setTimeout(() => { s.busy = false; s.hatBild = true; s.seed += 31; render(); }, 1800); return; }
+  const act = b.dataset.act;
+  if (act === 'anlegen') {
+    const n = S.neu; if (!n.thema.trim() && !(n.eigen && n.text.trim())) { $('#thema').focus(); return; }
+    const titel = (n.thema.trim() || n.text.trim()).split(/[,.\n]/)[0].slice(0, 60);
+    const nv = mk(S.nextId++, titel, n.format, 0, 'wartet', n.eigen ? n.text : '', n.eigen ? {} : { phase: 'thema', thema: NEU(), blick: n.blick || '' });
+    S.videos.unshift(nv); S.cur = nv.id; S.view = null;
+    if (n.eigen) { nv.step = 1; arbeiten(nv, 'Szenen werden gesprochen …', 4, () => { nv.szenen = split(nv.text).map((t, i) => ({ t, dauer: sek(t), bild: '', hatBild: false, seed: i * 7 + nv.id * 13 })); }); }
+    else arbeiten(nv, 'Thema wird geprüft: YouTube-Suche und Bewertung …', 4, () => {});
+    return;
+  }
+  if (act === 'neuText') arbeiten(v, 'Text wird neu geschrieben …', 3, () => {});
+  if (act === 'themaOk') { v.phase = undefined; arbeiten(v, 'Text wird geschrieben …', 3, () => { if (!v.text) v.text = `Hier steht im echten Betrieb der fertige Sprechertext zu „${v.titel}“. Er wird aus Thema und Blickwinkel geschrieben.\n\nDu liest ihn, änderst direkt im Feld, was du willst, und gibst ihn frei. Danach wird jede Szene einzeln gesprochen.`; }); }
+  if (act === 'verwerfen') { v.gone = true; v.status = 'abgelehnt'; render(); }
+  if (act === 'zurueck') { v.gone = false; v.status = 'wartet'; render(); }
+  if (act === 'tippNehmen') { v.blick = v.thema.tipp; pruefen(v); }
+  if (act === 'neuPruefen') pruefen(v);
+  if (act === 'textOk') { v.step = 1; arbeiten(v, 'Szenen werden gesprochen …', 4, () => { v.szenen = split(v.text).map((t, i) => ({ t, dauer: sek(t), bild: '', hatBild: false, seed: i * 7 + v.id * 13 })); }); }
+  if (act === 'audioOk') { v.step = 2; arbeiten(v, 'Bildideen werden geschrieben …', 3, () => v.szenen.forEach(s => { s.bild = bildIdee(s.t); s.hatBild = false; })); }
+  if (act === 'alleBilder') { v.szenen.forEach(s => s.busy = true); render();
+    setTimeout(() => { v.szenen.forEach(s => { s.busy = false; s.hatBild = true; }); render(); }, 2400); }
+  if (act === 'bilderOk') { v.step = 3; arbeiten(v, 'Video wird geschnitten …', 4, () => {}); }
+  if (act === 'prevNext') { v.prev = ((v.prev || 0) + 1) % v.szenen.length; render(); }
+  if (act === 'upload') { arbeiten(v, 'Wird auf YouTube hochgeladen …', 4, () => { v.status = 'fertig'; v.step = 3; v.yt = 'https://www.youtube.com/'; }); }
+});
+
+document.addEventListener('input', e => {
+  const v = V(), t = e.target;
+  if (t.id === 'txt') { v.text = t.value; const w = t.value.trim().split(/\s+/).filter(Boolean).length; $('#cnt').textContent = `${w} Wörter · ca. ${mmss(Math.round(w / 2.4))} Min. gesprochen`; }
+  if (t.dataset.say) v.szenen[+t.dataset.say].t = t.value;
+  if (t.dataset.bild) v.szenen[+t.dataset.bild].bild = t.value;
+  if (t.name === 'sicht') v.sicht = t.value;
+  if (t.id === 'thema') S.neu.thema = t.value;
+  if (t.id === 'blickN') S.neu.blick = t.value;
+  if (t.id === 'blick') v.blick = t.value;
+  if (t.id === 'eigTxt') S.neu.text = t.value;
+  if (t.id === 'eigen') { S.neu.eigen = t.checked; renderNeu(); }
+});
+
+render();
+}
+</script>
+</body>
+</html>
