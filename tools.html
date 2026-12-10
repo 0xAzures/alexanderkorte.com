@@ -11,7 +11,7 @@
   <meta property="og:locale" content="de_DE">
   <meta property="og:site_name" content="Alexander Korte">
   <meta property="og:title" content="Meine ChatGPT-Kurzbefehle | Alexander Korte">
-  <meta property="og:description" content="Meine sechs ChatGPT-Kurzbefehle mit Beispielen und einer Vorlage zum Kopieren.">
+  <meta property="og:description" content="Meine sechs ChatGPT-Kurzbefehle mit einer Vorlage zum Kopieren.">
   <meta property="og:url" content="https://alexanderkorte.com/tools">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="/theme.css">
@@ -25,8 +25,6 @@
     .shortcuts dl { margin: 42px 0 52px; border-bottom: 1px solid var(--line); }
     .shortcuts dl div { display: grid; grid-template-columns: 22% 1fr; gap: 12px; border-top: 1px solid var(--line); padding: 20px 0; font-size: 18px; }
     .shortcuts dd { margin: 0; line-height: 1.45; }
-    .shortcuts dd span { display: block; margin-top: 6px; font-size: 16px; color: var(--muted,#46534b); }
-    .shortcuts aside { border-left: 3px solid var(--green,#476141); padding: 0 0 0 20px; margin: 32px 0; }
     .shortcuts summary { cursor: pointer; font-weight: 700; padding: 14px 0; }
     .shortcuts pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 16px/1.6 ui-monospace,monospace; padding: 18px; border: 1px solid var(--line); user-select: all; }
     .shortcuts button { margin: 6px 12px 6px 0; }
@@ -61,19 +59,14 @@
     <article class="shortcuts" id="kurzbefehle">
       <p class="eyebrow">Tools · Aus meiner Praxis</p>
       <h1>Meine Kurzbefehle<br>für ChatGPT</h1>
-      <p>Wenn mir eine Geschäftsidee besonders gut gefällt, tippe ich <code>/devil</code>. ChatGPT soll mir dann die drei stärksten Gegenargumente nennen und einen Test für die riskanteste Annahme vorschlagen.</p>
-      <aside>
-        <p><code>/devil</code> Makler zahlen jeden Monat für Videos aus Exposés und Objektfotos.</p>
-        <p>Vielleicht brauchen sie nur dann ein Video, wenn sie ein neues Objekt anbieten. Bevor ich ein Abo entwickle, würde ich Maklern deshalb zwei bezahlte Angebote vorlegen und beobachten, was sie tatsächlich buchen. Ein einzelnes Video oder ein Monatskontingent?</p>
-      </aside>
-      <p>Für solche wiederkehrenden Aufgaben habe ich in den persönlichen Anweisungen von ChatGPT eigene Kürzel hinterlegt. Ich kann direkt hinter das Kürzel eine Idee schreiben. Steht die Idee schon im Chat, genügt das Kürzel allein.</p>
+      <p>Für wiederkehrende Aufgaben habe ich in ChatGPT sechs persönliche Kurzbefehle hinterlegt. Ich schreibe das Kürzel vor meine Frage. Wenn das Thema schon im Chat steht, genügt das Kürzel allein.</p>
       <dl>
-        <div><dt>/help · /hilfe</dt><dd>Zeigt diese sechs Funktionen mit je einem Beispiel.<span>/help</span></dd></div>
-        <div><dt>/board</dt><dd>Prüft eine Geschäftsidee nach den Kriterien meines Geschäftsmodell-Boards.<span>/board Ankaufberatung für ausländische Investoren in Berlin</span></dd></div>
-        <div><dt>/eval</dt><dd>Bewertet einen Beitrag nach meinem redaktionellen Prüfschema.<span>/eval Welche Aussagen im Interview sind belegt?</span></dd></div>
-        <div><dt>/devil</dt><dd>Liefert drei Gegenargumente und einen konkreten Test.<span>/devil Makler bevorzugen ein Monatsabo.</span></dd></div>
-        <div><dt>/monet</dt><dd>Vergleicht mögliche Käufer und Preismodelle und schlägt einen bezahlten Test vor.<span>/monet Wer bezahlt das Video, der Makler oder das Immobilienportal?</span></dd></div>
-        <div><dt>/story</dt><dd>Entwirft ein Video mit Einstieg, Sprechertext, Bildideen und Handlungsaufforderung. Produktion und Veröffentlichung bleiben separate Schritte.<span>/story Erkläre in 30 Sekunden, warum zwei gleich große Wohnungen unterschiedlich viel wert sind.</span></dd></div>
+        <div><dt>/help · /hilfe</dt><dd>Zeigt alle Kurzbefehle und ihre Funktionen.</dd></div>
+        <div><dt>/board</dt><dd>Prüft eine Geschäftsidee nach den Kriterien meines Geschäftsmodell-Boards.</dd></div>
+        <div><dt>/eval</dt><dd>Bewertet einen Beitrag nach meinem redaktionellen Prüfschema.</dd></div>
+        <div><dt>/devil</dt><dd>Liefert drei Gegenargumente und einen konkreten Test.</dd></div>
+        <div><dt>/monet</dt><dd>Vergleicht mögliche Käufer und Preismodelle und schlägt einen bezahlten Test vor.</dd></div>
+        <div><dt>/story</dt><dd>Entwirft ein Video mit Einstieg, Sprechertext, Bildideen und Handlungsaufforderung. Produktion und Veröffentlichung bleiben separate Schritte.</dd></div>
       </dl>
       <h2>So richtest du die Kürzel ein</h2>
       <p>Die Kürzel sind selbst definierte Anweisungen. Kopiere die Vorlage und ergänze sie in ChatGPT unter <strong>Einstellungen → Personalisierung → Benutzerdefinierte Anweisungen</strong>. Speichere die Änderung und gib in einem neuen Chat <code>/help</code> ein.</p>
@@ -84,7 +77,7 @@
         <summary>Vorlage anzeigen</summary>
         <pre id="commands" tabindex="0">Steht eines dieser Kürzel am Anfang meiner Nachricht, wende es auf den folgenden Text oder das aktuelle Thema an. Fehlen nötige Angaben, frag gezielt nach.
 
-/help und /hilfe zeigen dieselbe Tabelle mit sechs Funktionen und je einem Beispiel. Führe beide in einer Zeile.
+/help und /hilfe zeigen dieselbe Tabelle mit sechs Funktionen. Führe beide in einer Zeile.
 /board Prüfe Zielgruppe, Problem, Zahlungsbereitschaft, Wettbewerb und Kosten. Trenne Fakten von Annahmen und empfehle einen nächsten Schritt.
 /eval Fasse die Kernaussage zusammen. Prüfe Belege, offene Fragen und Nutzen für die Zielgruppe. Nenne die wichtigste Verbesserung.
 /devil Nenne die drei stärksten Gegenargumente und einen Test für die riskanteste Annahme.
@@ -122,7 +115,7 @@
   </main>
 
   <footer>
-    <span>© 2026 Alexander Korte<br><small>Letzte Aktualisierung: <time datetime="2026-12-10T14:27+01:00">10.12.2026 um 14:27 Uhr</time></small></span>
+    <span>© 2026 Alexander Korte<br><small>Letzte Aktualisierung: <time datetime="2026-12-10T14:36+01:00">10.12.2026 um 14:36 Uhr</time></small></span>
     <nav class="footer-links" aria-label="Navigation und rechtliche Hinweise">
       <a href="/newsletter/">Newsletter</a>
       <a href="/tools" aria-current="page">Tools</a>
