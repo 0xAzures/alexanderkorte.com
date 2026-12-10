@@ -550,3 +550,9 @@ h1 {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.legal hr {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
