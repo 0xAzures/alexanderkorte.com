@@ -1,0 +1,9 @@
+name = "kontent-story-demo"
+compatibility_date = "2026-12-11"
+workers_dev = false
+routes = [
+  { pattern = "alexanderkorte.com/kontent-story-demo.html", zone_name = "alexanderkorte.com" }
+]
+
+[assets]
+directory = "./.deploy"
