@@ -25,12 +25,16 @@
       link.querySelector(".count").textContent = completed(boxes).length + "/" + boxes.length;
     });
     next.href = target;
-    next.textContent = pending ? "Weiter zu Schritt " + pending.value + " ↓" : "Zum Abschluss ↓";
-    start.href = total ? target : "#gewerbe";
-    start.firstElementChild.textContent = !total ? "Checkliste starten" :
+    next.textContent = pending ? "Zu Schritt " + pending.value + " ↓" : "Zum Abschluss ↓";
+    start.href = total ? target : "#beispiel";
+    start.firstElementChild.textContent = !total ? "Mit einem Beispiel starten" :
       pending ? "Checkliste fortsetzen" : "Zum Abschluss";
     select("#abschluss h2").textContent = pending ?
-      "Alle 16 Punkte abgehakt?" : "Alle 16 Punkte erledigt.";
+      "Dein erster Probeauftrag" : "Alle 16 Punkte erledigt. Jetzt kommt der Probelauf.";
+    items.forEach(box => {
+      const button = box.closest("li").querySelector(".mark");
+      button.textContent = box.checked ? "Häkchen entfernen" : "Schritt abhaken";
+    });
     reset.hidden = !total;
     save.textContent = unsaved ? "Speichern nicht möglich. Änderungen gelten nur auf dieser Seite." : normalMessage;
   }
@@ -57,6 +61,55 @@
     }
     render();
   }
+
+  const copy = select("#copy");
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    const example = select("#beispieltext");
+    try {
+      await navigator.clipboard.writeText(example.textContent);
+      select("#copied").textContent = "Kopiert.";
+    } catch {
+      example.focus();
+      window.getSelection().selectAllChildren(example);
+      select("#copied").textContent = "Bitte den markierten Text kopieren.";
+    }
+  });
+
+  const guides = [...document.querySelectorAll(".phase details")];
+  const expand = select("#expand");
+  function syncExpand() {
+    expand.textContent = guides.every(guide => guide.open) ?
+      "Alle Erklärungen schließen" : "Alle Erklärungen öffnen";
+  }
+  expand.hidden = false;
+  expand.addEventListener("click", () => {
+    const open = !guides.every(guide => guide.open);
+    guides.forEach(guide => guide.open = open);
+    syncExpand();
+  });
+  guides.forEach(guide => guide.addEventListener("toggle", syncExpand));
+  select(".try").addEventListener("click", () => {
+    select("#schritt-13 details").open = true;
+  });
+  items.forEach(box => {
+    const mark = box.closest("li").querySelector(".mark");
+    mark.hidden = false;
+    mark.addEventListener("click", () => box.click());
+  });
+
+  // Include all instructions in printouts, then restore the reading position.
+  let printState;
+  window.addEventListener("beforeprint", () => {
+    if (printState) return;
+    printState = guides.map(guide => guide.open);
+    guides.forEach(guide => guide.open = true);
+  });
+  window.addEventListener("afterprint", () => {
+    if (!printState) return;
+    guides.forEach((guide, index) => guide.open = printState[index]);
+    printState = null;
+  });
 
   items.forEach(box => box.addEventListener("change", persist));
   reset.addEventListener("click", () => {

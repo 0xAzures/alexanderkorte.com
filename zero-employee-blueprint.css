@@ -211,3 +211,42 @@ h3 label:hover, h3 input:checked + span { color: var(--olive); }
   .actions { margin-top: 6px; }
   .start span + span { margin-left: 24px; }
 }
+
+/* Guided example and explanations */
+.intro .eyebrow { font-size: 12px; }
+.exercise { margin: 28px 0; padding: clamp(18px, 3vw, 32px); background: var(--tint); }
+.exercise h3 { margin-bottom: 12px; }
+.exercise .prompt { font-weight: 600; color: var(--olive); }
+.begin { display: inline-block; font-weight: 650; padding: 18px 0 6px; }
+.body details { margin: 8px 0 12px; }
+.body summary { display: flex; padding: 9px 0; color: var(--olive); font-weight: 650; cursor: pointer; list-style: none; line-height: 1.45; }
+.body summary::-webkit-details-marker { display: none; }
+.body summary::before { content: "+"; flex: none; width: 1.35em; font-weight: 500; font-size: 1.22em; line-height: 1.15; }
+.body summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.body details[open] summary::before { content: "−"; }
+.body details[open] { padding-bottom: 8px; }
+.body details p { margin: 12px 0 0; color: var(--ink); max-width: 70ch; }
+.body p.done { font-size: .94em; line-height: 1.52; border-left: 3px solid var(--accent); padding-left: 14px; }
+.done strong { display: block; color: var(--olive); font-size: .83em; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+.sample { display: block; background: var(--tint); padding: 18px; user-select: all; }
+.mark { padding: 10px 16px; font-size: .92em; border: 1px solid var(--olive); margin: 14px 0 0; text-decoration: none; font-weight: 600; }
+.mark:hover { background: var(--olive); color: var(--paper); }
+details:not([open]) ~ .mark { display: none; }
+@media (max-width: 550px) {
+  .body { margin: 7px 0 0; }
+  .start { gap: 12px; padding: 0 16px; font-size: 15px; }
+  .hero { padding-bottom: 24px; }
+}
+@media print {
+  .body .mark, .intro .begin { display: none; }
+  .body summary:before { content: none; }
+  .body details p { margin-top: 6px; }
+  .body { margin-left: 0; }
+  .phase li { break-inside: auto; }
+  .body p, .body summary, h3 { break-inside: avoid; }
+  .body summary, h3 { break-after: avoid; }
+}
+h1 em { display: block; }
+#copy { font-size: .94em; padding: 10px 0 2px; font-weight: 600; }
+#copied { font-size: .9em; }
+@media print { #copy, #copied { display: none; } }
