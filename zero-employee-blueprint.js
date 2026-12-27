@@ -1,5 +1,7 @@
 (() => {
-  const key = "ak:zero-employee-blueprint:v1";
+  const key = "ak:blueprint:" + document.querySelector("main").dataset.guide + ":v3";
+  const skipped = new Set();
+  const resolved = box => box.checked || skipped.has(box.value);
   const select = selector => document.querySelector(selector);
   const items = [...document.querySelectorAll(".phase input[type=checkbox]")];
   const phases = [...document.querySelectorAll(".phase")].map(section => ({
@@ -12,15 +14,17 @@
   const reset = select("#reset");
   const save = select("#save");
   const normalMessage = save.textContent;
-  const completed = boxes => boxes.filter(box => box.checked);
+  const completed = boxes => boxes.filter(resolved);
   let unsaved = false;
 
   function render() {
     const total = completed(items).length;
-    const pending = items.find(box => !box.checked);
+    const pending = items.find(box => !resolved(box));
     const target = pending ? "#schritt-" + pending.value : "#abschluss";
     select("progress").value = total;
-    select("#status").textContent = total + " von " + items.length + " Schritten erledigt";
+    select("#status").textContent = skipped.size
+      ? (total - skipped.size) + " erledigt · " + skipped.size + " übersprungen"
+      : total + " von " + items.length + " Schritten erledigt";
     phases.forEach(({link, boxes}) => {
       link.querySelector(".count").textContent = completed(boxes).length + "/" + boxes.length;
     });
@@ -29,10 +33,17 @@
     start.href = total ? target : "#beispiel";
     start.firstElementChild.textContent = !total ? "Mit einem Beispiel starten" :
       pending ? "Checkliste fortsetzen" : "Zum Abschluss";
-    select("#abschluss h2").textContent = pending ?
-      "Dein erster Probeauftrag" : "Alle 16 Punkte erledigt. Jetzt kommt der Probelauf.";
     items.forEach(box => {
-      const button = box.closest("li").querySelector(".mark");
+      const row = box.closest("li");
+      const button = row.querySelector(".mark");
+      const skip = row.querySelector(".skip");
+      if (skip) {
+        const ignored = skipped.has(box.value);
+        skip.hidden = box.checked;
+        skip.setAttribute("aria-pressed", String(ignored));
+        skip.textContent = ignored ? "Übersprungen · wieder aufnehmen" : "Überspringen";
+        row.classList.toggle("skipped", ignored);
+      }
       button.textContent = box.checked ? "Häkchen entfernen" : "Schritt abhaken";
     });
     reset.hidden = !total;
@@ -42,7 +53,15 @@
   function restore() {
     try {
       const data = JSON.parse(localStorage.getItem(key) || "[]");
-      if (Array.isArray(data)) items.forEach(box => box.checked = data.includes(box.value));
+      if (Array.isArray(data)) {
+        skipped.clear();
+        items.forEach(box => {
+          box.checked = data.includes(box.value);
+          if (!box.checked && data.includes("skip:" + box.value) && box.closest("li").querySelector(".skip")) {
+            skipped.add(box.value);
+          }
+        });
+      }
       unsaved = false;
     } catch {
       unsaved = true;
@@ -51,7 +70,7 @@
   }
 
   function persist() {
-    const checked = completed(items).map(box => box.value);
+    const checked = completed(items).map(box => box.checked ? box.value : "skip:" + box.value);
     try {
       if (checked.length) localStorage.setItem(key, JSON.stringify(checked));
       else localStorage.removeItem(key);
@@ -61,20 +80,6 @@
     }
     render();
   }
-
-  const copy = select("#copy");
-  copy.hidden = false;
-  copy.addEventListener("click", async () => {
-    const example = select("#beispieltext");
-    try {
-      await navigator.clipboard.writeText(example.textContent);
-      select("#copied").textContent = "Kopiert.";
-    } catch {
-      example.focus();
-      window.getSelection().selectAllChildren(example);
-      select("#copied").textContent = "Bitte den markierten Text kopieren.";
-    }
-  });
 
   const guides = [...document.querySelectorAll(".phase details")];
   const expand = select("#expand");
@@ -89,11 +94,20 @@
     syncExpand();
   });
   guides.forEach(guide => guide.addEventListener("toggle", syncExpand));
-  select(".try").addEventListener("click", () => {
-    select("#schritt-13 details").open = true;
-  });
   items.forEach(box => {
     const mark = box.closest("li").querySelector(".mark");
+    const skip = box.closest("li").querySelector(".skip");
+    if (skip) {
+      skip.addEventListener("click", () => {
+        if (skipped.has(box.value)) skipped.delete(box.value);
+        else skipped.add(box.value);
+        persist();
+      });
+    }
+    box.addEventListener("change", () => {
+      skipped.delete(box.value);
+      persist();
+    });
     mark.hidden = false;
     mark.addEventListener("click", () => box.click());
   });
@@ -111,9 +125,9 @@
     printState = null;
   });
 
-  items.forEach(box => box.addEventListener("change", persist));
   reset.addEventListener("click", () => {
-    if (!window.confirm("Alle Häkchen dieser Checkliste in diesem Browser löschen?")) return;
+    if (!window.confirm("Den Fortschritt dieser Liste in diesem Browser zurücksetzen?")) return;
+    skipped.clear();
     items.forEach(box => box.checked = false);
     persist();
     next.focus({preventScroll: true});
